@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>System Security Diagnostic</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Courier New', Courier, monospace;
+        }
+        body {
+            background-color: #050505;
+            color: #00ff41;
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* Start Screen */
+        #start-screen {
+            text-align: center;
+            z-index: 10;
+            padding: 20px;
+        }
+        #start-screen h2 {
+            color: #e0e0e0;
+            font-family: 'Segoe UI', sans-serif;
+            margin-bottom: 10px;
+            font-size: 22px;
+        }
+        #start-screen p {
+            color: #888;
+            font-family: 'Segoe UI', sans-serif;
+            margin-bottom: 25px;
+            font-size: 14px;
+        }
+        #start-btn {
+            padding: 16px 45px;
+            font-size: 20px;
+            font-weight: bold;
+            letter-spacing: 2px;
+            color: #050505;
+            background: #00ff41;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            box-shadow: 0 0 20px rgba(0, 255, 65, 0.5);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        #start-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 35px rgba(0, 255, 65, 0.9);
+        }
+
+        /* Terminal Screen */
+        #terminal-screen {
+            display: none;
+            width: 100%;
+            height: 100%;
+            padding: 15px;
+            flex-direction: column;
+            justify-content: space-between;
+            position: relative;
+        }
+        #top-warning {
+            background: rgba(255, 0, 51, 0.15);
+            border: 1px solid #ff0033;
+            color: #ff0033;
+            padding: 10px;
+            text-align: center;
+            font-weight: bold;
+            font-size: 14px;
+            letter-spacing: 1px;
+            animation: blink 0.8s infinite;
+        }
+        @keyframes blink {
+            50% { opacity: 0.4; }
+        }
+        #code-container {
+            flex: 1;
+            overflow-y: hidden;
+            padding: 12px 5px;
+            font-size: 13px;
+            line-height: 1.5;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+        }
+        .log-line {
+            margin-bottom: 4px;
+            word-break: break-all;
+        }
+        .red-text {
+            color: #ff2a4b;
+            font-weight: bold;
+        }
+        .green-text {
+            color: #00ff41;
+        }
+        .yellow-text {
+            color: #ffcc00;
+        }
+
+        /* Progress Bar */
+        #progress-wrapper {
+            border: 1px solid #00ff41;
+            padding: 4px;
+            background: #0a0a0a;
+            margin-top: 10px;
+        }
+        #progress-bar {
+            height: 18px;
+            width: 0%;
+            background: linear-gradient(90deg, #ff0033, #00ff41);
+            transition: width 0.2s ease;
+        }
+        #progress-label {
+            text-align: center;
+            font-size: 12px;
+            margin-top: 5px;
+            color: #ccc;
+        }
+
+        /* Access Granted Pop-up (Green + Red Mix) */
+        #popup-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.88);
+            backdrop-filter: blur(4px);
+            z-index: 50;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        #access-box {
+            background: linear-gradient(145deg, #1a0509 0%, #061a0c 100%);
+            border: 3px solid;
+            border-image: linear-gradient(45deg, #ff0033, #00ff41) 1;
+            padding: 35px 25px;
+            max-width: 380px;
+            width: 100%;
+            text-align: center;
+            box-shadow: 0 0 35px rgba(255, 0, 51, 0.5), 0 0 35px rgba(0, 255, 65, 0.5);
+            animation: popIn 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        @keyframes popIn {
+            from { transform: scale(0.5); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+
+        /* Green & Red Mixed Tick Circle */
+        .tick-circle {
+            width: 85px;
+            height: 85px;
+            margin: 0 auto 20px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, rgba(255, 0, 51, 0.25), rgba(0, 255, 65, 0.25));
+            border: 4px solid #00ff41;
+            box-shadow: 0 0 25px #ff0033, inset 0 0 15px #00ff41;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .tick-mark {
+            font-size: 48px;
+            font-weight: bold;
+            background: linear-gradient(180deg, #00ff41 55%, #ff0033 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 0 8px rgba(0, 255, 65, 0.8));
+        }
+
+        #access-title {
+            font-size: 26px;
+            font-weight: 900;
+            letter-spacing: 2px;
+            margin-bottom: 10px;
+            background: linear-gradient(90deg, #ff2a4b, #00ff41);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        #access-sub {
+            color: #d4d4d4;
+            font-size: 13px;
+            line-height: 1.5;
+            margin-bottom: 22px;
+        }
+        #reset-btn {
+            padding: 10px 25px;
+            background: linear-gradient(90deg, #ff0033, #00c853);
+            border: none;
+            color: white;
+            font-weight: bold;
+            letter-spacing: 1px;
+            cursor: pointer;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Start Screen -->
+    <div id="start-screen">
+        <h2>Device Speed & test</h2>
+        <p>Tap start to run system optimization</p>
+        <button id="start-btn">START</button>
+    </div>
+
+    <!-- Fake Hacking Terminal -->
+    <div id="terminal-screen">
+        <div id="top-warning">⚠ WARNING: UNAUTHORIZED REMOTE CONNECTION DETECTED ⚠</div>
+        <div id="code-container"></div>
+        <div>
+            <div id="progress-wrapper">
+                <div id="progress-bar"></div>
+            </div>
+            <div id="progress-label">BYPASSING DEVICE FIREWALL... 0%</div>
+        </div>
+    </div>
+
+    <!-- Access Granted Pop-Up -->
+    <div id="popup-overlay">
+        <div id="access-box">
+            <div class="tick-circle">
+                <span class="tick-mark">✓</span>
+            </div>
+            <div id="access-title">ACCESS GRANTED</div>
+            <div id="access-sub">
+                <span class="red-text">[ROOT OVERRIDE COMPLETE]</span><br>
+                System files, Gallery & Contacts synced to remote server.<br>
+                <span class="green-text">Connection Status: ACTIVE</span>
+            </div>
+            <button id="reset-btn" onclick="location.reload()">EXIT</button>
+        </div>
+    </div>
+
+    <script>
+        const startBtn = document.getElementById('start-btn');
+        const startScreen = document.getElementById('start-screen');
+        const terminalScreen = document.getElementById('terminal-screen');
+        const codeContainer = document.getElementById('code-container');
+        const progressBar = document.getElementById('progress-bar');
+        const progressLabel = document.getElementById('progress-label');
+        const popupOverlay = document.getElementById('popup-overlay');
+
+        // Realistic-looking fake terminal logs
+        const logs = [
+            { text: "> Initializing remote shell protocol v4.9.2...", type: "green-text" },
+            { text: "> Target device detected: " + navigator.platform, type: "yellow-text" },
+            { text: "> Scanning open ports [21, 22, 80, 443, 8080]...", type: "green-text" },
+            { text: "[ALERT] Vulnerability found in Kernel Memory Block 0x7FF4A!", type: "red-text" },
+            { text: "> Injecting payload: trojan_override_sys.bin...", type: "green-text" },
+            { text: "> Bypassing biometric & lockscreen encryption...", type: "yellow-text" },
+            { text: "01001000 01000001 01000011 01001011 01000101 01000100", type: "green-text" },
+            { text: "> Extracting /storage/emulated/0/DCIM/Camera...", type: "green-text" },
+            { text: "[WARNING] Firewall attempted to block IP 192.168.43.1", type: "red-text" },
+            { text: "> Force-disabling Device Security Defender...", type: "red-text" },
+            { text: "> Dumping WhatsApp_Databases/msgstore.db.crypt14...", type: "yellow-text" },
+            { text: "> Uploading contacts.vcf (100% complete)...", type: "green-text" },
+            { text: "> Escalating privileges to SUPERUSER (ROOT)...", type: "red-text" },
+            { text: "> Decrypting saved browser passwords [********]...", type: "green-text" },
+            { text: "[SUCCESS] Remote camera & mic hooks installed.", type: "red-text" },
+            { text: "> Finalizing administrative takeover...", type: "green-text" }
+        ];
+
+        // Subtle terminal beep sound using Web Audio API
+        function playBeep(freq = 600, duration = 0.04) {
+            try {
+                const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'square';
+                osc.frequency.value = freq;
+                gain.gain.value = 0.03;
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + duration);
+            } catch (e) {}
+        }
+
+        function addLogLine(text, className) {
+            const div = document.createElement('div');
+            div.className = 'log-line ' + className;
+            div.textContent = text;
+            codeContainer.appendChild(div);
+            if (codeContainer.children.length > 22) {
+                codeContainer.removeChild(codeContainer.firstChild);
+            }
+        }
+
+        function startPrank() {
+            // Try going fullscreen on mobile/desktop for maximum realism
+            if (document.documentElement.requestFullscreen) {
+                document.documentElement.requestFullscreen().catch(() => {});
+            }
+
+            startScreen.style.display = 'none';
+            terminalScreen.style.display = 'flex';
+
+            let progress = 0;
+            let logIndex = 0;
+
+            // Fast scrolling logs interval
+            const logInterval = setInterval(() => {
+                if (logIndex < logs.length) {
+                    addLogLine(logs[logIndex].text, logs[logIndex].type);
+                    logIndex++;
+                } else {
+                    // Generate random hex memory dumps after main logs
+                    const hex = Array.from({ length: 6 }, () =>
+                        '0x' + Math.floor(Math.random() * 0xFFFF).toString(16).toUpperCase().padStart(4, '0')
+                    ).join(' ');
+                    addLogLine(`> MEM_DUMP: ${hex} [SYNCED]`, Math.random() > 0.3 ? 'green-text' : 'red-text');
+                }
+                playBeep(500 + Math.random() * 400, 0.03);
+            }, 260);
+
+            // Progress bar interval (takes ~6 seconds total)
+            const progressInterval = setInterval(() => {
+                progress += Math.floor(Math.random() * 6) + 2;
+                if (progress >= 100) {
+                    progress = 100;
+                    progressBar.style.width = '100%';
+                    progressLabel.textContent = 'SYSTEM OVERRIDE COMPLETE... 100%';
+                    
+                    clearInterval(logInterval);
+                    clearInterval(progressInterval);
+
+                    // Vibrate phone if supported
+                    if (navigator.vibrate) {
+                        navigator.vibrate([200, 100, 300]);
+                    }
+                    playBeep(950, 0.25);
+
+                    setTimeout(() => {
+                        popupOverlay.style.display = 'flex';
+                    }, 450);
+                } else {
+                    progressBar.style.width = progress + '%';
+                    progressLabel.textContent = `BYPASSING DEVICE FIREWALL... ${progress}%`;
+                }
+            }, 220);
+        }
+
+        startBtn.addEventListener('click', startPrank);
+    </script>
+</body>
+</html>
